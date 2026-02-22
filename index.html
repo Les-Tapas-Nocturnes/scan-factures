@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Scan Factures</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body style="font-family: Arial; text-align:center; padding:20px;">
+
+<h2>Scanner Facture</h2>
+
+<input type="file" accept="image/*" capture="environment" id="cameraInput"/>
+<br><br>
+<button onclick="processImage()">Scanner</button>
+
+<p id="status"></p>
+
+<script>
+async function processImage() {
+  const fileInput = document.getElementById('cameraInput');
+  const file = fileInput.files[0];
+  if (!file) return alert("Prends une photo d'abord.");
+
+  document.getElementById('status').innerText = "Lecture du texte...";
+
+  const { data: { text } } = await Tesseract.recognize(file, 'fra');
+
+  // --- Détection Date ---
+  let dateMatch = text.match(/(\d{2})[\/\-\.](\d{2})[\/\-\.](\d{2,4})/);
+  if (!dateMatch) return alert("Date non détectée");
+
+  let day = dateMatch[1];
+  let month = dateMatch[2];
+
+  // Format MMJJ
+  let formattedDate = month + day;
+
+  // --- Détection Société (première ligne en majuscule) ---
+  let lines = text.split("\n").filter(l => l.trim() !== "");
+  let company = lines[0].replace(/[^a-zA-Z0-9]/g, "");
+  if (!company) company = "Societe";
+
+  let fileName = formattedDate + "_" + company + ".pdf";
+
+  document.getElementById('status').innerText = "Création PDF...";
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.text(text, 10, 10);
+  doc.save(fileName);
+
+  document.getElementById('status').innerText = "PDF généré : " + fileName;
+}
+</script>
+
+</body>
+</html>
